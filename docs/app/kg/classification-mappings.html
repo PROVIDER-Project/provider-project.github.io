@@ -150,11 +150,13 @@ details button, .feedback button { margin-top: 9px; }
     <form id="endpoint-form">
       <label for="endpoint">SPARQL-Endpunkt</label>
       <div class="actions">
-        <input id="endpoint" type="url" required placeholder="https://…/repositories/…" autocomplete="off">
+        <input id="endpoint" type="url" required value="https://data.inf-ai.duckdns.org/provider-tdb2/" placeholder="https://…/repositories/…" autocomplete="off">
+        <button id="reset-endpoint" type="button" class="secondary" title="Temporären PROVIDER-Endpunkt wiederherstellen">Endpunkt zurücksetzen</button>
         <button id="run" type="submit">Abfrage ausführen</button>
         <label for="upload" class="upload">SPARQL-JSON importieren<input id="upload" type="file" accept=".json,.srj,application/json,application/sparql-results+json"></label>
       </div>
       <p class="hint">Wenn der Endpunkt keine Browseranfragen von dieser Seite erlaubt (CORS), exportiere das SELECT-Ergebnis als SPARQL-JSON und importiere es hier.</p>
+      <p class="hint">Endpunkt und Abfrage werden in diesem Browser gespeichert, sofern lokaler Speicher verfügbar ist.</p>
       <div class="limit-row">
         <label for="source-limit">Limit für ISIC-Ausgangscodes</label>
         <input id="source-limit" type="number" min="0" max="9007199254740991" step="1" value="5" required aria-describedby="limit-hint">
@@ -181,6 +183,27 @@ details button, .feedback button { margin-top: 9px; }
 </main>
 <script>
 'use strict';
+
+// Separate keys let the endpoint and query be reset independently.
+const storagePrefix = 'provider.classification-mappings.v1.';
+
+function readSavedInput(name, fallback) {
+  try {
+    return localStorage.getItem(storagePrefix + name) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveInput(name, value, fallback) {
+  try {
+    // Unmodified defaults follow future template/endpoint updates.
+    if (value === fallback) localStorage.removeItem(storagePrefix + name);
+    else localStorage.setItem(storagePrefix + name, value);
+  } catch {
+    // Storage may be blocked or full; editing and querying must still work.
+  }
+}
 
 const columns = [
   { key: 'isicv4', labelKey: 'isicLabel', graph: 'isic4', label: 'ISIC Rev. 4', color: '#5e48c8' },
@@ -419,6 +442,8 @@ if (typeof document !== 'undefined') initialize();
 function initialize() {
   const get = id => document.getElementById(id);
   const svg = get('diagram');
+  const endpointInput = get('endpoint');
+  const defaultEndpoint = endpointInput.defaultValue;
   const limitInput = get('source-limit');
   const queryInput = get('query');
   const limitHint = get('limit-hint');
@@ -710,22 +735,42 @@ function initialize() {
       'Füge die Label-Abfrage selbst hinzu oder stelle die Vorlage wieder her.';
   }
 
-  queryInput.value = exampleQuery;
+  function saveQuery() {
+    saveInput('query', queryInput.value, exampleQuery);
+  }
+
+  endpointInput.value = readSavedInput('endpoint', defaultEndpoint);
+  queryInput.value = readSavedInput('query', exampleQuery);
+  syncLimitFromQuery();
+  syncLabelsFromQuery();
+
+  endpointInput.addEventListener('input', () => {
+    saveInput('endpoint', endpointInput.value, defaultEndpoint);
+  });
+  get('reset-endpoint').addEventListener('click', () => {
+    endpointInput.value = defaultEndpoint;
+    saveInput('endpoint', defaultEndpoint, defaultEndpoint);
+    endpointInput.focus();
+  });
   queryInput.addEventListener('input', () => {
+    saveQuery();
     syncLimitFromQuery();
     syncLabelsFromQuery();
   });
   labelInput.addEventListener('change', () => {
     queryInput.value = writeLabelLookups(queryInput.value, labelInput.checked);
+    saveQuery();
   });
   limitInput.addEventListener('input', () => {
     if (!limitInput.validity.valid) return;
     queryInput.value = writeQueryLimit(queryInput.value, limitInput.valueAsNumber);
+    saveQuery();
     if (get('source').dataset.source === 'demo') renderDemo();
   });
   get('reset-query').addEventListener('click', () => {
     const limit = !limitInput.disabled && limitInput.validity.valid ? limitInput.valueAsNumber : defaultLimit;
     queryInput.value = writeLabelLookups(writeQueryLimit(exampleQuery, limit), labelInput.checked);
+    saveQuery();
     syncLimitFromQuery();
     syncLabelsFromQuery();
   });
