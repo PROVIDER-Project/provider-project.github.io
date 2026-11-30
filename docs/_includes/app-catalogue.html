@@ -1,0 +1,38 @@
+{% assign files = site.static_files | sort: 'path' %}
+{% assign app_count = 0 %}
+<div class="app-grid">
+  {% for file in files %}
+    {% assign prefix = file.path | slice: 0, 5 %}
+    {% if prefix == '/app/' %}
+      {% if file.extname == '.html' or file.extname == '.htm' %}
+        {% assign key = file.path | remove_first: '/' %}
+        {% assign metadata = site.data.apps[key] %}
+        {% unless metadata.listed == false %}
+          {% assign app_count = app_count | plus: 1 %}
+          {% assign fallback_title = file.basename | replace: '-', ' ' | replace: '_', ' ' | capitalize %}
+          <article class="app-card{% unless metadata.image %} app-card--text{% endunless %}">
+            {% if metadata.image %}
+            <figure class="app-preview">
+              <img src="{{ metadata.image | relative_url }}" alt="{{ metadata.image_alt | default: '' | escape }}" width="680" height="400" loading="lazy">
+              {% if metadata.image_caption %}<figcaption>{{ metadata.image_caption | escape }}</figcaption>{% endif %}
+            </figure>
+            {% endif %}
+            <div class="app-details">
+              <p class="eyebrow">{{ metadata.category | default: 'Research tool' | escape }}</p>
+              <h3><a href="{{ file.path | relative_url }}">{{ metadata.title | default: fallback_title | escape }}</a></h3>
+              <p class="app-description">{{ metadata.description | default: 'Explore this interactive tool from the PROVIDER project.' | escape }}</p>
+              {% if metadata.tags or metadata.language %}
+              <ul class="tags" aria-label="Application details">
+                {% for tag in metadata.tags %}<li>{{ tag | escape }}</li>{% endfor %}
+                {% if metadata.language %}<li>{{ metadata.language | escape }}</li>{% endif %}
+              </ul>
+              {% endif %}
+              <a class="button" href="{{ file.path | relative_url }}" aria-label="Open {{ metadata.title | default: fallback_title | escape }}">Open application</a>
+            </div>
+          </article>
+        {% endunless %}
+      {% endif %}
+    {% endif %}
+  {% endfor %}
+</div>
+{% if app_count == 0 %}<p class="empty-state">Our research tools will appear here as they become available.</p>{% endif %}

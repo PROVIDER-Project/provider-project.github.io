@@ -1,0 +1,12 @@
+title: PROVIDER · Tools & Demos
+description: Interactive tools and research demonstrators for exploring supply-chain connections from the PROVIDER project.
+url: https://provider-project.github.io
+baseurl: ""
+lang: en
+project_url: https://projekt-provider.de
+repository_url: https://github.com/PROVIDER-Project/provider-project.github.io
+markdown: kramdown
+exclude:
+  - Gemfile
+  - Gemfile.lock
+  - README.md

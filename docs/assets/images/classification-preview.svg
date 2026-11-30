@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="400" viewBox="0 0 680 400" fill="none">
+  <g font-family="system-ui,sans-serif" font-size="19" font-weight="600" fill="#536772" text-anchor="middle"><text x="60" y="44">ISIC</text><text x="245" y="44">CPC</text><text x="430" y="44">HS 2017</text><text x="615" y="44">HS 1992</text></g>
+  <g stroke="#dae5ea" stroke-dasharray="4 6"><path d="M60 65V365"/><path d="M245 65V365"/><path d="M430 65V365"/><path d="M615 65V365"/></g>
+  <g opacity=".42" stroke-width="30"><path d="M68 123C148 123 155 107 237 107S340 137 422 137S525 110 607 110" stroke="#00a4d6"/><path d="M68 153C150 153 155 223 237 223S340 167 422 167S525 234 607 234" stroke="#00a4d6"/><path d="M68 248C150 248 155 253 237 253S340 286 422 286S525 264 607 264" stroke="#f4a000"/><path d="M68 278C150 278 155 333 237 333S340 316 422 316S525 343 607 343" stroke="#f4a000"/></g>
+  <g fill="#0097c6"><rect x="52" y="102" width="16" height="71" rx="3"/><rect x="237" y="86" width="16" height="42" rx="3"/><rect x="422" y="116" width="16" height="72" rx="3"/><rect x="607" y="89" width="16" height="42" rx="3"/></g>
+  <g fill="#eaa020"><rect x="52" y="227" width="16" height="72" rx="3"/><rect x="237" y="312" width="16" height="42" rx="3"/><rect x="422" y="265" width="16" height="72" rx="3"/><rect x="607" y="322" width="16" height="42" rx="3"/></g>
+  <g fill="#409eaf"><rect x="237" y="202" width="16" height="72" rx="3"/><rect x="607" y="213" width="16" height="72" rx="3"/></g>
+</svg>

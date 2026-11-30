@@ -1,0 +1,14 @@
+# Paths are relative to docs/, with no leading slash.
+# HTML files in app/ are discovered automatically; metadata is optional.
+# Add `listed: false` to hide a helper page from the catalogue.
+app/kg/classification-mappings.html:
+  title: Classification mapping explorer
+  description: Explore classification mappings in PROVIDER’s integrated knowledge graph. Follow connections between ISIC, CPC and HS in a Sankey diagram, using example data or your own SPARQL results.
+  category: Integrated knowledge graph
+  language: German interface
+  tags:
+    - SPARQL
+    - ISIC / CPC / HS
+  image: /assets/images/classification-preview.svg
+  image_alt: Schematic flows connecting ISIC, CPC and two HS classification stages.
+  image_caption: Classification mappings · schematic preview
