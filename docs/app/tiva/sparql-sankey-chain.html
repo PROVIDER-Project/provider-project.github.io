@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Klassifikationszuordnungen aus SPARQL-Ergebnissen als interaktives Sankey-Diagramm.">
+<title>SPARQL-Sankey · Klassifikationen</title>
+<style>
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  color: #18243b;
+  background: #f3f4fa;
+  --line: #dce1ed;
+  --muted: #4f5c72;
+  --accent: #4433ae;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+main { width: min(1240px, calc(100% - 64px)); margin: 0 auto; padding: 46px 0; }
+.intro { margin-bottom: 28px; }
+.eyebrow { color: #41329a; letter-spacing: .14em; font-size: .8125rem; font-weight: 750; }
+.eyebrow span { color: #78839b; margin-inline: .35rem; }
+h1, h2, p { margin: 0; }
+h1 { font-size: clamp(2rem, 4.3vw, 3.6rem); line-height: 1.06; letter-spacing: -.055em; margin: 10px 0 12px; }
+h2 { font-size: 1.25rem; letter-spacing: -.025em; }
+.intro p, .hint, .panel-foot { color: var(--muted); }
+code, textarea, .code-label { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+.panel { background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 6px 25px #24345e0a; overflow: hidden; }
+.panel-top { padding: 22px 26px 19px; display: flex; gap: 16px 28px; flex-wrap: wrap; justify-content: space-between; align-items: center; }
+.source { display: inline-block; margin-bottom: 7px; color: #86520a; background: #fff3da; border-radius: 5px; padding: 4px 8px; font-size: .8125rem; font-weight: 680; overflow-wrap: anywhere; }
+.source[data-source="real"] { color: #09564d; background: #e1f4ee; }
+.metrics { display: flex; flex-wrap: wrap; gap: 14px 24px; margin: 0; }
+.metrics div { border-left: 1px solid var(--line); padding-left: 15px; }
+dt { color: var(--muted); font-size: .8125rem; }
+dd { font-size: 1.375rem; font-weight: 700; margin: 0; font-variant-numeric: tabular-nums; }
+.chart-scroll { overflow: auto; border-top: 1px solid var(--line); max-height: 67vh; background: #fbfcff; }
+.chart { position: relative; min-width: 780px; }
+.stages { display: grid; grid-template-columns: repeat(4, 1fr); position: sticky; z-index: 1; top: 0; background: #f6f7fc; border-bottom: 1px solid var(--line); }
+.stage { padding: 13px 0 12px 12%; font-size: .875rem; font-weight: 700; }
+.stage:not(:first-child) { border-left: 1px solid var(--line); }
+.stage span { width: 8px; height: 8px; border-radius: 2px; margin-right: 8px; display: inline-block; vertical-align: 1px; }
+#diagram { width: 100%; height: auto; display: block; }
+#empty { position: absolute; left: 20px; top: 80px; color: var(--muted); }
+.guide { stroke: #ebedf5; stroke-dasharray: 4 5; }
+.band { opacity: .58; cursor: pointer; transition: opacity .15s ease; }
+.node { cursor: pointer; transition: opacity .15s ease; }
+.node .hit { fill: transparent; }
+.code-label { fill: #19253c; font-size: 14px; font-weight: 650; paint-order: stroke; stroke: #fbfcff; stroke-width: 4px; stroke-linejoin: round; }
+.band.active { opacity: .95; }
+.band.dim, .node.dim { opacity: .17; }
+.band:focus-visible, .node:focus-visible { outline: none; }
+.band:focus-visible { stroke: #21165f; stroke-width: 1.5px; }
+.node:focus-visible .node-mark { stroke: #162338; stroke-width: 2px; }
+.panel-foot { padding: 14px 26px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 6px 24px; justify-content: space-between; font-size: .875rem; }
+#selection { color: #26335a; overflow-wrap: anywhere; }
+.node[aria-pressed=true] .node-mark { stroke: #21165f; stroke-width: 2px; }
+.chains { padding: 18px 26px 22px; border-top: 1px solid var(--line); background: #f6f7fc; }
+.chains-header { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 10px 18px; }
+.chains h3 { margin: 0; font-size: 1.0625rem; overflow-wrap: anywhere; }
+#chains-meta { margin-top: 4px; color: var(--muted); font-size: .875rem; }
+.chain-list { display: grid; gap: 7px; padding-left: 1.4rem; margin: 14px 0 0; }
+.chain-list li { background: #fff; border: 1px solid var(--line); border-radius: 7px; padding: 8px 11px; overflow-wrap: anywhere; line-height: 1.65; }
+.chain-term { padding: 2px 4px; background: #f3f4fa; border-radius: 3px; }
+.chain-arrow { margin-inline: .35em; color: var(--muted); }
+.chain-count { margin-inline-start: .65em; color: var(--muted); font-size: .875rem; }
+.input-panel { margin-top: 20px; padding: 20px 26px; }
+.input-panel h2 { margin-bottom: 15px; }
+form > label { display: block; font-size: .875rem; font-weight: 650; margin-bottom: 6px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+input[type=url], input[type=number], textarea { border: 1px solid #bdc6d9; border-radius: 7px; background: #fff; color: inherit; padding: 10px 12px; font: inherit; }
+input[type=url] { flex: 1 1 300px; min-width: 0; }
+.limit-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 14px; }
+.limit-row label { font-size: .875rem; font-weight: 650; }
+.limit-row input { width: 8rem; max-width: 100%; font-variant-numeric: tabular-nums; }
+.limit-row input:disabled { background: #f3f4fa; color: var(--muted); }
+.limit-row .hint { margin: 0; }
+.label-option { margin-top: 14px; }
+.label-option label { display: inline-flex; align-items: center; gap: 8px; font-size: .875rem; font-weight: 650; cursor: pointer; }
+.label-option input { margin: 0; accent-color: var(--accent); }
+.label-option .hint { margin-top: 4px; }
+button, .upload { font: inherit; font-size: .9rem; font-weight: 680; border-radius: 7px; border: 1px solid transparent; padding: 10px 13px; cursor: pointer; }
+button[type=submit] { color: #fff; background: var(--accent); }
+button[type=submit]:disabled { opacity: .65; cursor: wait; }
+.upload, .secondary { color: #34278d; background: #f2efff; border-color: #ded6fb; }
+.upload { position: relative; display: inline-flex; align-items: center; }
+.upload input, .sr-only { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+.upload:focus-within, :focus-visible { outline: 2px solid #6550db; outline-offset: 3px; }
+.hint, #status { margin-top: 8px; font-size: .875rem; }
+#status[data-error=true] { color: #a12727; }
+#status:empty { display: none; }
+details { margin-top: 14px; }
+summary { width: fit-content; cursor: pointer; color: #34278d; font-size: .9rem; font-weight: 650; }
+textarea { display: block; width: 100%; margin-top: 10px; font-family: ui-monospace, monospace; font-size: .875rem; resize: vertical; tab-size: 2; }
+details button, .feedback button { margin-top: 9px; }
+@media (max-width: 680px) {
+  main { width: calc(100% - 24px); padding: 26px 0; }
+  .panel-top, .panel-foot, .chains, .input-panel { padding-inline: 14px; }
+  .metrics { gap: 10px 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .band, .node { transition: none; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header class="intro">
+    <div class="eyebrow">PROVIDER <span aria-hidden="true">/</span> SPARQL</div>
+    <h1>Klassifikationen im Sankey-Diagramm</h1>
+    <p>Verfolge <code>skos:closeMatch</code>-Zuordnungen über vier Klassifikationssysteme.</p>
+  </header>
+  <section class="panel" id="sankey-panel" aria-labelledby="chart-title">
+    <div class="panel-top">
+      <div>
+        <div class="source" id="source" data-source="demo">Beispieldaten · synthetisch</div>
+        <h2 id="chart-title">Zuordnungen zwischen Codes</h2>
+      </div>
+      <dl class="metrics">
+        <div><dt>Ergebniszeilen</dt><dd id="row-count">–</dd></div>
+        <div><dt>Codes</dt><dd id="node-count">–</dd></div>
+        <div><dt>Verbindungen</dt><dd id="edge-count">–</dd></div>
+      </dl>
+    </div>
+    <div class="chart-scroll" tabindex="0" role="region" aria-label="Sankey-Diagramm, auf kleinen Bildschirmen horizontal scrollbar">
+      <div class="chart">
+        <div id="stages" class="stages"></div>
+        <svg id="diagram" role="group" aria-label="Zuordnungen von ISIC Rev. 4 über CPC Ver. 2.1 und HS 2017 zu HS 1992" width="1060" height="308" viewBox="0 0 1060 308"></svg>
+        <p id="empty" hidden>Die Abfrage hat keine Ergebniszeilen geliefert.</p>
+      </div>
+    </div>
+    <div class="panel-foot">
+      <p>Die Bandbreite zeigt die Häufigkeit des Codepaars in allen Ergebniszeilen.</p>
+      <p id="selection" aria-live="polite">ISIC-Code anklicken: direkte Kanten, vollständige Pfade, Auswahl aufheben.</p>
+    </div>
+    <section class="chains" id="chains" aria-labelledby="chains-title" hidden>
+      <div class="chains-header">
+        <div>
+          <h3 id="chains-title"></h3>
+          <p id="chains-meta"></p>
+        </div>
+        <button type="button" class="secondary" id="clear-chain">Auswahl aufheben</button>
+      </div>
+      <ul class="chain-list" id="chain-list"></ul>
+    </section>
+  </section>
+  <section class="panel input-panel" aria-labelledby="input-title">
+    <h2 id="input-title">SPARQL-Ergebnisse laden</h2>
+    <form id="endpoint-form">
+      <label for="endpoint">SPARQL-Endpunkt</label>
+      <div class="actions">
+        <input id="endpoint" type="url" required placeholder="https://…/repositories/…" autocomplete="off">
+        <button id="run" type="submit">Abfrage ausführen</button>
+        <label for="upload" class="upload">SPARQL-JSON importieren<input id="upload" type="file" accept=".json,.srj,application/json,application/sparql-results+json"></label>
+      </div>
+      <p class="hint">Wenn der Endpunkt keine Browseranfragen von dieser Seite erlaubt (CORS), exportiere das SELECT-Ergebnis als SPARQL-JSON und importiere es hier.</p>
+      <div class="limit-row">
+        <label for="source-limit">Limit für ISIC-Ausgangscodes</label>
+        <input id="source-limit" type="number" min="0" max="9007199254740991" step="1" value="5" required aria-describedby="limit-hint">
+        <p id="limit-hint" class="hint">Maximale Anzahl unterschiedlicher ISIC-Codes vor den Zuordnungen.</p>
+      </div>
+      <div class="label-option">
+        <label><input id="load-labels" type="checkbox" aria-describedby="labels-hint"> Bezeichnungen für Tooltips abrufen</label>
+        <p id="labels-hint" class="hint">Die nächste Abfrage lädt je Code ein bevorzugtes Label. Deutsch hat Vorrang, danach Englisch.</p>
+      </div>
+      <details id="query-details">
+        <summary>SPARQL-Abfrage anzeigen und bearbeiten</summary>
+        <label class="sr-only" for="query">SPARQL-SELECT-Abfrage</label>
+        <textarea id="query" rows="12" spellcheck="false"></textarea>
+        <p class="hint">Die Abfrage muss <code>?isicv4</code>, <code>?cpc21</code>, <code>?hs2017</code> und <code>?hs1992</code> zurückgeben. Die Vorlage verwendet <code>LATERAL</code>. Der Kommentar <code># ISIC-LIMIT</code> markiert das <code>LIMIT</code>, das mit dem Zahlenfeld verbunden ist.</p>
+        <p class="hint">Optionale Label-Variablen für Abfragen und JSON-Importe sind <code>?isicLabel</code>, <code>?cpcLabel</code>, <code>?hs2017Label</code> und <code>?hs1992Label</code>.</p>
+        <button type="button" id="reset-query" class="secondary">Vorlage wiederherstellen</button>
+      </details>
+    </form>
+    <div class="feedback">
+      <p id="status" role="status"></p>
+      <button type="button" id="demo" class="secondary" hidden>Beispieldaten anzeigen</button>
+    </div>
+  </section>
+</main>
+<script>
+'use strict';
+
+const columns = [
+  { key: 'isicv4', labelKey: 'isicLabel', graph: 'isic4', label: 'ISIC Rev. 4', color: '#5e48c8' },
+  { key: 'cpc21', labelKey: 'cpcLabel', graph: 'cpc21', label: 'CPC Ver. 2.1', color: '#286da9' },
+  { key: 'hs2017', labelKey: 'hs2017Label', graph: 'hs2017', label: 'HS 2017', color: '#137f7c' },
+  { key: 'hs1992', labelKey: 'hs1992Label', graph: 'hs1992', label: 'HS 1992', color: '#9c4b80' },
+];
+
+const exampleQuery = `PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT * {
+  { SELECT DISTINCT ?isicv4 {
+      GRAPH <https://data.projekt-provider.de/isic4-cpc21/> {
+        ?isicv4 skos:closeMatch ?mappedCpc
+      }
+    }
+    ORDER BY ?isicv4
+    LIMIT 5 # ISIC-LIMIT
+  }
+  GRAPH <https://data.projekt-provider.de/isic4-cpc21/> {
+    ?isicv4 skos:closeMatch ?cpc21
+  }
+  LATERAL {
+    GRAPH <https://data.projekt-provider.de/hs2017-cpc21/> {
+      ?hs2017 skos:closeMatch ?cpc21
+    }
+  }
+  LATERAL {
+    GRAPH <https://data.projekt-provider.de/hs1992-hs2017/> {
+      ?hs1992 skos:closeMatch ?hs2017
+    }
+  }
+  # LABELS-BEGIN
+  # LABELS-END
+}`;
+
+// The marker keeps unrelated LIMIT clauses in an edited query independent.
+const markedLimit = /^([\t ]*LIMIT[\t ]+)([0-9]+)([\t ]+# ISIC-LIMIT[\t ]*)$/im;
+
+const labelBlock = /^(  # LABELS-BEGIN[ \t]*\n)([\s\S]*?)(^  # LABELS-END[ \t]*$)/m;
+
+// The lateral subquery returns at most one label for each bound code.
+const labelLookups = columns.map(({ key, labelKey, graph }) => {
+  const label = '?' + labelKey;
+  const lang = 'LANG(' + label + ')';
+  return [
+    '  LATERAL {',
+    '    OPTIONAL {',
+    '      SELECT * {',
+    '        GRAPH <https://data.projekt-provider.de/' + graph + '/> {',
+    '          ?' + key + ' skos:prefLabel ' + label + ' .',
+    '          FILTER(isLiteral(' + label + '))',
+    '        }',
+    '      }',
+    '      ORDER BY (IF(LANGMATCHES(' + lang + ', "de"), 0, IF(LANGMATCHES(' +
+      lang + ', "en"), 1, IF(' + lang + ' = "", 2, 3)))) (STR(' + label + ')) (' + lang + ')',
+    '      LIMIT 1',
+    '    }',
+    '  }',
+  ].join('\n');
+}).join('\n') + '\n';
+
+function writeLabelLookups(query, enabled) {
+  return query.replace(labelBlock, (block, start, body, end) =>
+    start + (enabled ? labelLookups : '') + end);
+}
+
+// Synthetic values illustrate both splits and merges.
+const demoRows = [
+  ['0111', '01111', '100119', '100110'],
+  ['0111', '01111', '100199', '100190'],
+  ['0111', '01411', '120190', '120100'],
+  ['0111', '01411', '120110', '120100'],
+  ['1040', '21621', '150710', '150710'],
+  ['1040', '21621', '150790', '150790'],
+  ['1040', '21622', '151211', '151211'],
+  ['1040', '21622', '151219', '151219'],
+  ['1061', '23110', '110100', '110100'],
+  ['1061', '23120', '110220', '110220'],
+  ['1061', '23120', '110290', '110290'],
+];
+
+const number = new Intl.NumberFormat('de-DE');
+const byCode = new Intl.Collator('de-DE', { numeric: true });
+const width = 1060;
+const step = width / columns.length;
+const left = 32;
+const nodeWidth = 12;
+const padding = 19;
+const gap = 8;
+const svgNS = 'http://www.w3.org/2000/svg';
+
+function codeFromTerm(term) {
+  if (term.type !== 'uri') return term.value || '„“';
+  const tail = term.value.replace(/[/#]+$/, '').split(/[/#]/).at(-1);
+  try {
+    return decodeURIComponent(tail);
+  } catch {
+    return tail;
+  }
+}
+
+function readSparqlResults(data) {
+  const { head, results } = data ?? {};
+  if (!Array.isArray(head?.vars) || !Array.isArray(results?.bindings)) {
+    throw new Error('Erwartet wird ein SPARQL-JSON-Ergebnis einer SELECT-Abfrage.');
+  }
+  const missing = columns.filter(({ key }) => !head.vars.includes(key));
+  if (missing.length) {
+    throw new Error('Fehlende Variablen: ' + missing.map(({ key }) => '?' + key).join(', '));
+  }
+  return results.bindings.map((row, index) => columns.map(({ key, labelKey }) => {
+    const term = row?.[key];
+    if (!term || typeof term.type !== 'string' || typeof term.value !== 'string') {
+      throw new Error('In Ergebniszeile ' + number.format(index + 1) + ' fehlt ein gültiger Wert für ?' + key + '.');
+    }
+    const preferred = row[labelKey];
+    if (!['literal', 'typed-literal'].includes(preferred?.type) ||
+        typeof preferred.value !== 'string' || !preferred.value.trim()) return term;
+    const language = preferred['xml:lang'];
+    return {
+      ...term,
+      preferredLabel: preferred.value,
+      labelLanguage: typeof language === 'string' ? language : '',
+    };
+  }));
+}
+
+function buildGraph(rows) {
+  const stages = columns.map(() => new Map());
+  const connections = new Map();
+  for (const row of rows) {
+    const nodes = row.map((term, stage) => {
+      const termKey = JSON.stringify([term.type, term.value, term.datatype ?? '', term['xml:lang']?.toLowerCase() ?? '']);
+      const nodesAtStage = stages[stage];
+      if (!nodesAtStage.has(termKey)) {
+        nodesAtStage.set(termKey, {
+          id: stage + ':' + nodesAtStage.size, stage, term,
+          label: codeFromTerm(term), value: 0, incoming: [], outgoing: [],
+        });
+      }
+      const node = nodesAtStage.get(termKey);
+      if (!node.preferredLabel && term.preferredLabel) {
+        node.preferredLabel = term.preferredLabel;
+        node.labelLanguage = term.labelLanguage;
+      }
+      node.value += 1;
+      return node;
+    });
+    const edges = nodes.slice(0, -1).map((source, i) => {
+      const target = nodes[i + 1];
+      const key = source.id + '>' + target.id;
+      if (!connections.has(key)) {
+        const edge = { source, target, value: 0 };
+        connections.set(key, edge);
+        source.outgoing.push(edge);
+        target.incoming.push(edge);
+      }
+      const edge = connections.get(key);
+      edge.value += 1;
+      return edge;
+    });
+
+    // Preserve complete result tuples so shared nodes cannot create extra paths.
+    const source = nodes[0];
+    source.paths ??= new Map();
+    const pathKey = nodes.map(node => node.id).join('>');
+    if (!source.paths.has(pathKey)) source.paths.set(pathKey, { nodes, edges, count: 0 });
+    source.paths.get(pathKey).count += 1;
+  }
+  return {
+    stages: stages.map(stage => [...stage.values()].sort((a, b) =>
+      byCode.compare(a.label, b.label) || a.term.value.localeCompare(b.term.value))),
+    edges: [...connections.values()],
+  };
+}
+
+function layoutGraph(graph, rowCount) {
+  const mostNodes = Math.max(1, ...graph.stages.map(stage => stage.length));
+  const height = Math.max(308, padding * 2 + mostNodes * 28);
+  const unit = rowCount ? (height - padding * 2 - (mostNodes - 1) * gap) / rowCount : 0;
+  graph.stages.forEach((nodes, stage) => {
+    const used = rowCount * unit + Math.max(0, nodes.length - 1) * gap;
+    let y = (height - used) / 2;
+    let previousLabel = -Infinity;
+    nodes.forEach(node => {
+      node.x = stage * step + left;
+      node.y = y;
+      node.height = node.value * unit;
+      node.labelY = Math.max(y + node.height / 2, previousLabel + 18);
+      previousLabel = node.labelY;
+      y += node.height + gap;
+    });
+    let nextLabel = height - 1;
+    for (const node of [...nodes].reverse()) {
+      node.labelY = Math.min(node.labelY, nextLabel - 18);
+      nextLabel = node.labelY;
+    }
+  });
+  for (const node of graph.stages.flat()) {
+    let y = node.y;
+    node.outgoing.sort((a, b) => a.target.y - b.target.y);
+    for (const edge of node.outgoing) {
+      edge.from = y;
+      edge.height = edge.value * unit;
+      y += edge.height;
+    }
+    y = node.y;
+    node.incoming.sort((a, b) => a.source.y - b.source.y);
+    for (const edge of node.incoming) {
+      edge.to = y;
+      y += edge.value * unit;
+    }
+  }
+  return height;
+}
+
+function ribbon({ source, target, from, to, height }) {
+  const x = source.x + nodeWidth;
+  const end = target.x;
+  const bend = (end - x) * 0.45;
+  return [
+    'M', x, from,
+    'C', x + bend, from, end - bend, to, end, to,
+    'L', end, to + height,
+    'C', end - bend, to + height, x + bend, from + height, x, from + height,
+    'Z',
+  ].join(' ');
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = { columns, readSparqlResults, buildGraph, layoutGraph, ribbon };
+}
+
+if (typeof document !== 'undefined') initialize();
+
+function initialize() {
+  const get = id => document.getElementById(id);
+  const svg = get('diagram');
+  const limitInput = get('source-limit');
+  const queryInput = get('query');
+  const limitHint = get('limit-hint');
+  const labelInput = get('load-labels');
+  const labelsHint = get('labels-hint');
+  const activeLabelsHint = labelsHint.textContent;
+  const defaultLimit = Number(exampleQuery.match(markedLimit)[2]);
+  const demoCodes = [...new Set(demoRows.map(([code]) => code))];
+  const activeLimitHint = limitHint.textContent;
+  const items = new Map();
+  const hint = 'ISIC-Code anklicken: direkte Kanten, vollständige Pfade, Auswahl aufheben.';
+  const pathList = get('chain-list');
+  let pinned;
+  let showFullPaths = false;
+  let activeRequest;
+
+  function element(tag, attributes, parent, label) {
+    const el = document.createElementNS(svgNS, tag);
+    for (const [key, value] of Object.entries(attributes)) el.setAttribute(key, value);
+    if (label !== undefined) el.textContent = label;
+    parent.append(el);
+    return el;
+  }
+
+  function register(shape, item, summary, detail = summary) {
+    shape.setAttribute('tabindex', '0');
+    shape.setAttribute('role', 'button');
+    shape.setAttribute('aria-label', detail);
+    shape.setAttribute('aria-pressed', 'false');
+    element('title', {}, shape, detail);
+    items.set(shape, { ...item, summary });
+  }
+
+  function highlight(shape) {
+    const selectedSource = items.get(pinned)?.node;
+    const selectedIsic = Boolean(selectedSource?.paths);
+    const paths = showFullPaths ? selectedSource?.paths : undefined;
+    const item = items.get(selectedIsic ? pinned : shape);
+    const related = new Set();
+    if (paths) {
+      for (const path of paths.values()) {
+        for (const node of path.nodes) related.add(node);
+        for (const edge of path.edges) related.add(edge);
+      }
+    } else if (item?.node) {
+      related.add(item.node);
+      for (const edge of [...item.node.incoming, ...item.node.outgoing]) {
+        related.add(edge);
+        related.add(edge.source);
+        related.add(edge.target);
+      }
+    }
+    if (item?.edge) {
+      related.add(item.edge);
+      related.add(item.edge.source);
+      related.add(item.edge.target);
+    }
+    for (const [el, entry] of items) {
+      el.classList.toggle('active', related.has(entry.node ?? entry.edge));
+      el.classList.toggle('dim', Boolean(item) && !related.has(entry.node ?? entry.edge));
+    }
+    let message = item?.summary ?? hint;
+    if (selectedIsic) {
+      message += showFullPaths
+        ? ' · Vollständige Pfade. Erneut anklicken, um die Auswahl aufzuheben.'
+        : ' · Direkte Kanten. Erneut anklicken, um die vollständigen Pfade zu sehen.';
+    }
+    get('selection').textContent = message;
+  }
+
+  function renderPaths(source) {
+    const section = get('chains');
+    section.hidden = !source?.paths;
+    pathList.replaceChildren();
+    if (section.hidden) return;
+
+    const paths = [...source.paths.values()].sort((a, b) => {
+      for (let stage = 1; stage < columns.length; stage += 1) {
+        const first = a.nodes[stage];
+        const second = b.nodes[stage];
+        const order = byCode.compare(first.label, second.label) ||
+          first.term.value.localeCompare(second.term.value);
+        if (order) return order;
+      }
+      return 0;
+    });
+
+    get('chains-title').textContent = 'Zuordnungspfade für ISIC ' + source.label;
+    get('chains-meta').textContent = number.format(paths.length) +
+      (paths.length === 1 ? ' vollständiger Pfad' : ' vollständige Pfade');
+    const list = document.createDocumentFragment();
+    for (const path of paths) {
+      const entry = document.createElement('li');
+      path.nodes.forEach((node, stage) => {
+        if (stage) {
+          const arrow = document.createElement('span');
+          arrow.className = 'chain-arrow';
+          arrow.textContent = ' → ';
+          entry.append(arrow);
+        }
+        const term = document.createElement('code');
+        term.className = 'chain-term';
+        term.textContent = columns[stage].label + ' ' + node.label;
+        term.title = node.term.value;
+        entry.append(term);
+      });
+      if (path.count > 1) {
+        const count = document.createElement('span');
+        count.className = 'chain-count';
+        count.textContent = ' (' + number.format(path.count) + ' Ergebniszeilen)';
+        entry.append(count);
+      }
+      list.append(entry);
+    }
+    pathList.append(list);
+  }
+
+  function pin(shape) {
+    const source = items.get(shape)?.node;
+    const repeated = Boolean(shape && pinned === shape);
+    const expand = repeated && Boolean(source?.paths) && !showFullPaths;
+    pinned?.setAttribute('aria-pressed', 'false');
+    pinned = repeated && !expand ? undefined : shape;
+    showFullPaths = expand;
+    pinned?.setAttribute('aria-pressed', 'true');
+    renderPaths(showFullPaths ? source : undefined);
+    highlight(pinned);
+  }
+
+  function clearChain() {
+    if (document.activeElement === get('clear-chain')) pinned?.focus({ preventScroll: true });
+    pin(undefined);
+  }
+
+  function diagram(rows, source, synthetic = false) {
+    const graph = buildGraph(rows);
+    const height = layoutGraph(graph, rows.length);
+    pinned = undefined;
+    showFullPaths = false;
+    renderPaths();
+    items.clear();
+    svg.replaceChildren();
+    svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+    svg.setAttribute('height', height);
+    get('source').dataset.source = synthetic ? 'demo' : 'real';
+    get('source').textContent = source;
+    get('row-count').textContent = number.format(rows.length);
+    get('node-count').textContent = number.format(graph.stages.flat().length);
+    get('edge-count').textContent = number.format(graph.edges.length);
+    get('empty').hidden = rows.length > 0;
+    get('empty').textContent = synthetic
+      ? 'Für dieses Limit werden keine Beispielcodes angezeigt.'
+      : 'Die Abfrage hat keine Ergebniszeilen geliefert.';
+    get('demo').hidden = synthetic;
+    get('selection').textContent = rows.length ? hint : '';
+
+    const defs = element('defs', {}, svg);
+    columns.forEach((column, stage) => {
+      if (stage > 0) {
+        element('line', { class: 'guide', x1: stage * step, x2: stage * step, y1: 0, y2: height }, svg);
+      }
+      if (stage + 1 < columns.length) {
+        const gradient = element('linearGradient', {
+          id: 'flow-' + stage, gradientUnits: 'userSpaceOnUse',
+          x1: stage * step + left + nodeWidth, x2: (stage + 1) * step + left, y1: 0, y2: 0,
+        }, defs);
+        element('stop', { offset: 0, 'stop-color': column.color }, gradient);
+        element('stop', { offset: 1, 'stop-color': columns[stage + 1].color }, gradient);
+      }
+    });
+
+    const describeCount = value => number.format(value) + (value === 1 ? ' Ergebniszeile' : ' Ergebniszeilen');
+
+    const labelDetail = node => node.preferredLabel +
+      (node.labelLanguage ? ' [' + node.labelLanguage + ']' : '');
+
+    for (const edge of graph.edges) {
+      const { source, target, value } = edge;
+      const summary = columns[source.stage].label + ' ' + source.label + ' → ' +
+        columns[target.stage].label + ' ' + target.label + ' · ' + describeCount(value);
+      const shape = element('path', {
+        d: ribbon(edge), class: 'band', fill: 'url(#flow-' + source.stage + ')',
+      }, svg);
+      const endpointDetails = [source, target]
+        .filter(node => node.preferredLabel)
+        .map(node => columns[node.stage].label + ' ' + node.label + ' · ' + labelDetail(node));
+      register(shape, { edge }, [summary, ...endpointDetails].join('\n'));
+    }
+
+    for (const node of graph.stages.flat()) {
+      const { x, y, height: nodeHeight, labelY, label, stage, term, value } = node;
+      const summary = columns[stage].label + ' ' + label + ' · ' + describeCount(value);
+      const action = stage === 0 ? '\nAuswahlfolge: direkte Kanten, vollständige Pfade, Auswahl aufheben' : '';
+      const detail = summary + (node.preferredLabel ? '\n' + labelDetail(node) : '') +
+        (term.value === label ? '' : '\n' + term.value) + action;
+      const shape = element('g', { class: 'node' }, svg);
+      register(shape, { node }, summary, detail);
+      element('rect', {
+        class: 'node-mark', x, y, width: nodeWidth, height: nodeHeight, fill: columns[stage].color,
+      }, shape);
+      if (Math.abs(labelY - (y + nodeHeight / 2)) > 2) {
+        element('line', {
+          x1: x + nodeWidth, y1: y + nodeHeight / 2, x2: x + nodeWidth + 7, y2: labelY,
+          stroke: columns[stage].color,
+        }, shape);
+      }
+      const clip = element('clipPath', { id: 'label-' + node.id.replace(':', '-') }, defs);
+      element('rect', { x: x + nodeWidth + 5, y: labelY - 10, width: step - left - nodeWidth - 12, height: 20 }, clip);
+      element('text', {
+        class: 'code-label', x: x + nodeWidth + 9, y: labelY, 'dominant-baseline': 'central',
+        'clip-path': 'url(#' + clip.id + ')',
+      }, shape, label);
+    }
+  }
+
+  for (const { label, color } of columns) {
+    const stage = document.createElement('div');
+    const swatch = document.createElement('span');
+    swatch.style.backgroundColor = color;
+    stage.className = 'stage';
+    stage.append(swatch, label);
+    get('stages').append(stage);
+  }
+
+  svg.addEventListener('pointerover', event => {
+    const shape = event.target.closest('[role=button]');
+    if (shape && !shape.contains(event.relatedTarget)) highlight(shape);
+  });
+  svg.addEventListener('pointerleave', () => highlight(pinned));
+  svg.addEventListener('focusin', event => highlight(event.target));
+  svg.addEventListener('focusout', () => highlight(pinned));
+  svg.addEventListener('click', event => pin(event.target.closest('[role=button]') ?? undefined));
+  svg.addEventListener('keydown', event => {
+    if ((event.key === 'Enter' || event.key === ' ') && items.has(event.target)) {
+      event.preventDefault();
+      pin(event.target);
+    }
+  });
+  get('clear-chain').addEventListener('click', clearChain);
+  get('sankey-panel').addEventListener('keydown', event => {
+    if (event.key === 'Escape' && pinned) {
+      event.preventDefault();
+      clearChain();
+    }
+  });
+
+  function status(message = '', error = false) {
+    get('status').textContent = message;
+    get('status').dataset.error = error;
+  }
+
+  function stopRequest() {
+    activeRequest?.abort();
+    activeRequest = undefined;
+    get('run').disabled = false;
+  }
+
+  function renderDemo() {
+    const limit = limitInput.disabled || !limitInput.validity.valid ? defaultLimit : limitInput.valueAsNumber;
+    const codes = new Set(demoCodes.slice(0, limit));
+    const rows = demoRows.filter(([code]) => codes.has(code))
+      .map(row => row.map(value => ({ type: 'literal', value })));
+    diagram(rows, 'Beispieldaten · synthetisch', true);
+  }
+
+  function showDemo() {
+    stopRequest();
+    status();
+    renderDemo();
+  }
+
+  function writeQueryLimit(query, limit) {
+    return query.replace(markedLimit, (line, prefix, previous, suffix) => prefix + limit + suffix);
+  }
+
+  function syncLimitFromQuery() {
+    const match = queryInput.value.match(markedLimit);
+    limitInput.disabled = !match;
+    limitHint.textContent = match ? activeLimitHint : 'Die bearbeitete Abfrage enthält kein LIMIT mit der Markierung # ISIC-LIMIT.';
+    if (match) limitInput.value = match[2];
+    if (get('source').dataset.source === 'demo') renderDemo();
+  }
+
+  function syncLabelsFromQuery() {
+    const block = queryInput.value.match(labelBlock);
+    labelInput.disabled = !block;
+    labelInput.checked = Boolean(block?.[2].trim());
+    labelsHint.textContent = block ? activeLabelsHint :
+      'Füge die Label-Abfrage selbst hinzu oder stelle die Vorlage wieder her.';
+  }
+
+  queryInput.value = exampleQuery;
+  queryInput.addEventListener('input', () => {
+    syncLimitFromQuery();
+    syncLabelsFromQuery();
+  });
+  labelInput.addEventListener('change', () => {
+    queryInput.value = writeLabelLookups(queryInput.value, labelInput.checked);
+  });
+  limitInput.addEventListener('input', () => {
+    if (!limitInput.validity.valid) return;
+    queryInput.value = writeQueryLimit(queryInput.value, limitInput.valueAsNumber);
+    if (get('source').dataset.source === 'demo') renderDemo();
+  });
+  get('reset-query').addEventListener('click', () => {
+    const limit = !limitInput.disabled && limitInput.validity.valid ? limitInput.valueAsNumber : defaultLimit;
+    queryInput.value = writeLabelLookups(writeQueryLimit(exampleQuery, limit), labelInput.checked);
+    syncLimitFromQuery();
+    syncLabelsFromQuery();
+  });
+  get('demo').addEventListener('click', showDemo);
+
+  get('upload').addEventListener('change', async event => {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    stopRequest();
+    const importRequest = new AbortController();
+    activeRequest = importRequest;
+    status('Datei wird gelesen …');
+    try {
+      const contents = (await file.text()).replace(/^\uFEFF/, '');
+      if (activeRequest !== importRequest) return;
+      diagram(readSparqlResults(JSON.parse(contents)), 'Import · ' + file.name);
+      status('Datei importiert.');
+    } catch (error) {
+      if (activeRequest === importRequest) status('Import fehlgeschlagen. ' + error.message, true);
+    } finally {
+      if (activeRequest === importRequest) activeRequest = undefined;
+    }
+  });
+
+  get('endpoint-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const url = new URL(get('endpoint').value.trim());
+    if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) {
+      status('Gib eine HTTP(S)-Adresse ohne eingebettete Zugangsdaten ein.', true);
+      return;
+    }
+    if (!limitInput.disabled && !limitInput.reportValidity()) return;
+    const query = queryInput.value.trim();
+    if (!query) {
+      status('Gib eine SPARQL-SELECT-Abfrage ein.', true);
+      get('query-details').open = true;
+      get('query').focus();
+      return;
+    }
+    stopRequest();
+    const request = new AbortController();
+    activeRequest = request;
+    get('run').disabled = true;
+    status('Abfrage läuft …');
+    const timeout = setTimeout(() => request.abort(), 45_000);
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { Accept: 'application/sparql-results+json' },
+        body: new URLSearchParams({ query }),
+        signal: request.signal,
+        cache: 'no-store',
+      });
+      if (!response.ok) throw new Error('Der Endpunkt meldet HTTP ' + response.status + '.');
+      const result = await response.json();
+      if (activeRequest !== request) return;
+      diagram(readSparqlResults(result), 'Live-Abfrage · ' + url.host);
+      status('Abfrage abgeschlossen.');
+    } catch (error) {
+      if (activeRequest !== request) return;
+      const message = error.name === 'AbortError' ? 'Zeitlimit von 45 Sekunden erreicht.' :
+        error instanceof TypeError ? 'Endpunkt aus dem Browser nicht erreichbar. Prüfe die Adresse und die CORS-Freigabe oder importiere das SPARQL-JSON.' :
+        error instanceof SyntaxError ? 'Der Endpunkt hat kein gültiges JSON zurückgegeben.' :
+        error.message;
+      status(message, true);
+    } finally {
+      clearTimeout(timeout);
+      if (activeRequest === request) stopRequest();
+    }
+  });
+
+  showDemo();
+}
+</script>
+</body>
+</html>
