@@ -1,0 +1,28 @@
+PDL-Viewer, copied from https://github.com/PROVIDER-Project/provider-pdl
+Path: tools/pdl-viewer, commit 7b442bac5a00d5ede62dd0736efd5a790a7a259a (MIT, see LICENSE).
+
+Layout in this directory:
+- index.html, app.js, graph-utils.js, styles.css, vendor/ajv, vendor/yaml/index.js,
+  vendor/yaml/package.json: from web/
+- examples/*.pdl.yaml: from scenarios/
+- schemas/pdl-schema.json: from schemas/
+
+Differences to upstream:
+- index.html loads vis-network 9.1.2 and the fonts Space Grotesk and Fraunces
+  from vendor/ instead of unpkg.com and Google Fonts, so the page makes no
+  third-party requests.
+- app.js adds escapeHtml() and applies it where values from the loaded YAML
+  file are written into markup (filter lists, statistics, details panel).
+  Upstream inserts these values unescaped, so a crafted scenario file could
+  run script in the page. No other upstream file is modified.
+- vendor/yaml/dist and vendor/yaml/LICENSE: browser/dist and LICENSE from the npm
+  package yaml@2.8.2 (ISC). Upstream does not track this directory because its
+  .gitignore excludes dist/, so the viewer cannot parse YAML without it.
+- vendor/vis-network: files from the npm package vis-network@9.1.2
+  (Apache-2.0 or MIT).
+- vendor/fonts: font files and licence texts from the npm packages
+  @fontsource-variable/space-grotesk 5.3.0 and @fontsource-variable/fraunces
+  5.3.0 (SIL Open Font License 1.1). fonts.css is written for this copy and
+  uses the family names expected by styles.css.
+- vendor/ajv/LICENSES.txt: licence texts of the packages bundled in
+  ajv-browser.js, which upstream ships without them.
