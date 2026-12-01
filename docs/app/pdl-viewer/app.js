@@ -711,12 +711,21 @@ function renderLegend() {
   updateLegendState();
 }
 
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function createCheckboxList(container, values, labelMap = {}) {
   container.innerHTML = "";
   values.forEach((value) => {
     const label = document.createElement("label");
     label.className = "filter-item";
-    label.innerHTML = `<input type="checkbox" value="${value}" checked /> ${labelMap[value] || value}`;
+    label.innerHTML = `<input type="checkbox" value="${escapeHtml(value)}" checked /> ${escapeHtml(labelMap[value] || value)}`;
     container.appendChild(label);
   });
 }
@@ -1258,11 +1267,11 @@ function updateStats(nodes = [], edges = []) {
     <div>Kanten: <strong>${edgeCount}</strong></div>
     <div class="stat-title">Typen</div>
     <ul>${Array.from(typeCounts.entries())
-      .map(([type, count]) => `<li>${type}: ${count}</li>`)
+      .map(([type, count]) => `<li>${escapeHtml(type)}: ${count}</li>`)
       .join("")}</ul>
-    ${subtypeList.length ? `<div class="stat-title">Subtypen</div><ul>${subtypeList.map((item) => `<li>${item}</li>`).join("")}</ul>` : ""}
+    ${subtypeList.length ? `<div class="stat-title">Subtypen</div><ul>${subtypeList.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>` : ""}
     <div class="stat-title">Top Grad</div>
-    <ul>${topDegree.length ? topDegree.map((item) => `<li>${item}</li>`).join("") : "<li>—</li>"}</ul>
+    <ul>${topDegree.length ? topDegree.map((item) => `<li>${escapeHtml(item)}</li>`).join("") : "<li>—</li>"}</ul>
     <div class="stat-title">Impact</div>
     <div>${impactSummary || "—"}</div>
   `;
@@ -1314,18 +1323,18 @@ function formatValue(value) {
 function renderRows(rows) {
   if (!rows.length) return "";
   return `<div class="details-rows">${rows
-    .map(([label, value]) => `<div class="detail-row"><span>${label}</span><span>${formatValue(value)}</span></div>`)
+    .map(([label, value]) => `<div class="detail-row"><span>${escapeHtml(label)}</span><span>${escapeHtml(formatValue(value))}</span></div>`)
     .join("")}</div>`;
 }
 
 function renderSection(title, rows) {
   if (!rows.length) return "";
-  return `<div class="details-section"><h4>${title}</h4>${renderRows(rows)}</div>`;
+  return `<div class="details-section"><h4>${escapeHtml(title)}</h4>${renderRows(rows)}</div>`;
 }
 
 function renderExplanation(text) {
   if (!text) return "";
-  return `<div class="details-explanation">${text}</div>`;
+  return `<div class="details-explanation">${escapeHtml(text)}</div>`;
 }
 
 function normalizeKey(value) {

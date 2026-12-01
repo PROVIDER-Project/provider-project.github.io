@@ -10,11 +10,19 @@ Layout in this directory:
 Differences to upstream:
 - index.html loads vis-network 9.1.2 and the fonts Space Grotesk and Fraunces
   from vendor/ instead of unpkg.com and Google Fonts, so the page makes no
-  third-party requests. No other file is modified.
+  third-party requests.
+- app.js adds escapeHtml() and applies it where values from the loaded YAML
+  file are written into markup (filter lists, statistics, details panel).
+  Upstream inserts these values unescaped, so a crafted scenario file could
+  run script in the page. No other upstream file is modified.
 - vendor/yaml/dist and vendor/yaml/LICENSE: browser/dist and LICENSE from the npm
   package yaml@2.8.2 (ISC). Upstream does not track this directory because its
   .gitignore excludes dist/, so the viewer cannot parse YAML without it.
 - vendor/vis-network: files from the npm package vis-network@9.1.2
   (Apache-2.0 or MIT).
-- vendor/fonts: files from the npm packages @fontsource-variable/space-grotesk
-  5.3.0 and @fontsource-variable/fraunces 5.3.0 (SIL Open Font License 1.1).
+- vendor/fonts: font files and licence texts from the npm packages
+  @fontsource-variable/space-grotesk 5.3.0 and @fontsource-variable/fraunces
+  5.3.0 (SIL Open Font License 1.1). fonts.css is written for this copy and
+  uses the family names expected by styles.css.
+- vendor/ajv/LICENSES.txt: licence texts of the packages bundled in
+  ajv-browser.js, which upstream ships without them.
