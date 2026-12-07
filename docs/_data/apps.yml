@@ -12,3 +12,16 @@ app/kg/classification-mappings.html:
   image: /assets/images/classification-preview.svg
   image_alt: Schematic flows connecting ISIC, CPC and two HS classification stages.
   image_caption: Classification mappings · schematic preview
+
+app/pdl-viewer/index.html:
+  title: PDL scenario viewer
+  description: Explore supply-chain disruption scenarios written in PDL, the PROVIDER Definition Language, as interactive network graphs. Load one of nine example scenarios or your own YAML file, filter entities and events, trace cascades and paths, and validate against the PDL schema.
+  category: Scenario modelling
+  language: German interface
+  tags:
+    - PDL
+    - YAML
+    - Network graph
+  image: /assets/images/pdl-viewer-preview.jpg
+  image_alt: Screenshot of the PDL viewer showing the soy feed supply chain scenario as a network graph of entities and events.
+  image_caption: Soy feed supply chain · example scenario
