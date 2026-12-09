@@ -25,3 +25,16 @@ app/pdl-viewer/index.html:
   image: /assets/images/pdl-viewer-preview.jpg
   image_alt: Screenshot of the PDL viewer showing the soy feed supply chain scenario as a network graph of entities and events.
   image_caption: Soy feed supply chain · example scenario
+
+app/supply-chain-dice/index.html:
+  title: Supply chain dice
+  description: Simulation of cascade effects in global supply chains, based on macroeconomic input-output and trade data. A roll of the dice picks one of 379 traded goods and shows what happens when its main supplier country delivers only half. A graph of 81 economies and their industries shows tier by tier who is affected. All values are model calculations and upper bounds, not validated and not forecasts.
+  category: Supply-chain model
+  language: English and German interface
+  tags:
+    - Input-output model
+    - OECD ICIO
+    - CEPII BACI
+  image: /assets/images/supply-chain-dice-preview.jpg
+  image_alt: Screenshot of the supply chain dice. A world map with a graph of countries shows how a shortfall of integrated circuits from Taiwan spreads to China, Southeast Asia and other economies. China is marked as hardest hit.
+  image_caption: Integrated circuits from Taiwan · half of exports lost
