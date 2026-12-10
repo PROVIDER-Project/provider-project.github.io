@@ -1,7 +1,7 @@
 Supply Chain Dice (PROVIDER), static copy for this site.
 
-Source: https://github.com/PROVIDER-Project/supply-chain-dice, commit 85b5a1c
-(2026-12-09). The same build is served at
+Source: https://github.com/PROVIDER-Project/supply-chain-dice, commit a7ce6ef
+(2026-12-10). The same build is served at
 https://provider-project.github.io/supply-chain-dice/.
 Code: MIT, see LICENSE. vendor/d3 carries its own licence file (ISC).
 
