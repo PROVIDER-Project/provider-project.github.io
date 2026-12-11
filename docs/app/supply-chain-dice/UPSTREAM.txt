@@ -1,0 +1,18 @@
+Supply Chain Dice (PROVIDER), static copy for this site.
+
+Source: https://github.com/PROVIDER-Project/supply-chain-dice, commit a7ce6ef
+(2026-12-10). The same build is served at
+https://provider-project.github.io/supply-chain-dice/.
+Code: MIT, see LICENSE. vendor/d3 carries its own licence file (ISC).
+
+Interface: English by default, German via ?lang=de.
+
+Data (data.js): precomputed scenario results, own calculations based on the
+OECD Inter-Country Input-Output Tables (edition 2025, year 2022) and CEPII BACI
+HS07 (version 202601, Licence Ouverte 2.0). No raw tables. Not covered by the
+MIT licence; the terms of the sources apply. One scenario per HS6 good: half of
+the exports of the main supplier country are lost; tier 1 uses product trade
+shares, further tiers the Ghosh inverse. Upper bounds, not validated, not
+forecasts. Attribution is shown in the page footer.
+
+Background map (world.js): Natural Earth, Admin-0 Countries 1:110m, public domain.
